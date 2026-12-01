@@ -1,9 +1,11 @@
 from launch import LaunchDescription
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_prefix
-from launch.actions import IncludeLaunchDescription, ExecuteProcess
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, ExecuteProcess
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.actions import TimerAction
+from launch.substitutions import LaunchConfiguration
+from launch_ros.parameter_descriptions import ParameterValue
 import os
 
 
@@ -103,14 +105,23 @@ def generate_launch_description():
     #     name='twist_to_luci_node',
     #     output='screen'
     # )
+    # luci_safety:=false drives the chair as LUCI's autonomous remote input: LUCI's own safety
+    # scaling (collision avoidance, drop-off protection) no longer applies and the chair's
+    # joystick does not work while software drives. See luci_core_control's README. A launch
+    # file that includes this one can declare the argument first to set another default
+    luci_safety_arg = DeclareLaunchArgument('luci_safety', default_value='true')
     central_controller_node = Node(
         package='luci_core_control',
         executable='luci_central_controller',
         name='luci_central_controller_node',
+        parameters=[
+            {'luci_safety': ParameterValue(LaunchConfiguration('luci_safety'), value_type=bool)}
+        ],
     )
 
     return LaunchDescription(
         [
+            luci_safety_arg,
             luci_grpc_node,
             luci_wheelchair_node,
             luci_odom_node,
